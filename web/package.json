@@ -14,7 +14,7 @@
     "@mdi/font": "7.4.47",
     "@vueuse/core": "^14.4.0",
     "core-js": "^3.50.0",
-    "d3": "^7.9.0",
+    "d3": "^7.9.2",
     "html-to-image": "^1.11.13",
     "pinia": "^4.0.3",
     "roboto-fontface": "*",
