@@ -36,7 +36,7 @@ tables. It is **not tracked in git** — it is refreshed from
 checkout and updates it later. The server reads it at startup and will not start without
 it.
 
-The server listens on the port set in `.env` (`3000` by default). All 26 configuration
+The server listens on the port set in `.env` (`3000` by default). All 22 configuration
 variables are documented in [`backend/.env.example`](backend/.env.example).
 
 For development with reload, `npm run serve` runs the TypeScript directly instead of

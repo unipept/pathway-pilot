@@ -1,4 +1,5 @@
 import { NextFunction, Request, Response } from 'express';
+import KeggError from '../errors/KeggError';
 import NotFoundError from '../errors/NotFoundError';
 
 /**
@@ -23,6 +24,13 @@ export const errorHandler = (err: unknown, req: Request, res: Response, next: Ne
     if (err instanceof NotFoundError) {
         console.warn(`[404] ${req.method} ${req.originalUrl}`);
         return res.status(404).json({ error: err.message });
+    }
+
+    // KEGG is down or sent something unexpected, so the caller can try again
+    // later. The details are only for the log, as they can name a host.
+    if (err instanceof KeggError) {
+        console.error(`[502] ${req.method} ${req.originalUrl} - ${err.message}`);
+        return res.status(502).json({ error: 'KEGG is not available' });
     }
 
     const message = err instanceof Error ? err.message : String(err);

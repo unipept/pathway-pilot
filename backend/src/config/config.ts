@@ -5,10 +5,6 @@ dotenv.config();
 
 export const REQUIRED_ENV_VARS = [
     'PORT',
-    'KEGG_API_ENDPOINT__BASE',
-    'KEGG_API_ENDPOINT__PATHWAY',
-    'KEGG_API_ENDPOINT__PATHWAY_PNG',
-    'KEGG_API_ENDPOINT__PATHWAY_NAMES',
     'DATA_DIR',
     'LINK_DIR',
     'EC_DATA_FILE',
@@ -49,10 +45,6 @@ if (missing.length > 0) {
 // this accessor can safely hand back a string instead of string | undefined.
 const env = (name: string): string => process.env[name] as string;
 
-const keggUrl = (path: string) => {
-    return `${env('KEGG_API_ENDPOINT__BASE')}${path}`;
-}
-
 const dataLocation = (loc: string) => {
     return path.join(__dirname, `../../${env('DATA_DIR')}${loc}`);
 }
@@ -63,9 +55,6 @@ const linkLocation = (loc: string) => {
 
 const config = {
     port: env('PORT'),
-    keggPathwayEndpoint: keggUrl(env('KEGG_API_ENDPOINT__PATHWAY')),
-    keggPathwayPngEndpoint: keggUrl(env('KEGG_API_ENDPOINT__PATHWAY_PNG')),
-    keggPathwayNamesEndpoint: keggUrl(env('KEGG_API_ENDPOINT__PATHWAY_NAMES')),
 
     ecDataFile: dataLocation(env('EC_DATA_FILE')),
     koDataFile: dataLocation(env('KO_DATA_FILE')),
