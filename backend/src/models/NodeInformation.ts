@@ -28,6 +28,7 @@ export default class NodeInformation {
         this.keggMaps  = [];
 
         this.parseTitle(title);
+        this.addLinkedEcNumbers();
     }
 
     private parseTitle(title: string): void {
@@ -38,12 +39,6 @@ export default class NodeInformation {
 
             if (koRegex.test(id)) {
                 this.koNumbers.push({ id: id, name: 'TODO' });
-
-                // Add the EC numbers linked to the KO number
-                const ecNumbers = koMap.get(id)?.ecNumbers;
-                for (const ec of ecNumbers ?? []) {
-                    this.addEcNumber({ id: ec });
-                }
             } else if (cpdRegex.test(id)) {
                 this.compounds.push({ id: id, name: 'TODO' });
             } else if (rnRegex.test(id)) {
@@ -52,6 +47,28 @@ export default class NodeInformation {
                 this.keggMaps.push({ id: id, name: 'TODO' });
             } else if (ecRegex.test(id)) {
                 this.addEcNumber({ id: id });
+            }
+        }
+    }
+
+    /**
+     * Adds the EC numbers linked to the KO numbers, if the title has no complete EC number.
+     *
+     * A KO number can have more EC numbers than the one on its box. K16305, for example, has
+     * 2.2.1.11 and 4.1.2.13, and KEGG draws a box for each. With both numbers on both boxes,
+     * a box would also light up for the enzyme of the other box.
+     */
+    private addLinkedEcNumbers(): void {
+        const own = this.ecNumbers.map(ec => ec.id);
+
+        if (own.some(ec => !ec.includes('-'))) {
+            return;
+        }
+
+        for (const ec of this.koNumbers.flatMap(ko => koMap.get(ko.id)?.ecNumbers ?? [])) {
+            // An incomplete number, such as 1.1.1.-, only allows the numbers that start with 1.1.1.
+            if (own.length === 0 || own.some(o => ec.startsWith(o.split('-')[0]))) {
+                this.addEcNumber({ id: ec });
             }
         }
     }
