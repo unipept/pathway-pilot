@@ -3,6 +3,10 @@ import UnipeptCommunicator from "../communicators/UnipeptCommunicator";
 import { defaultProgressListener, ProgressListener } from "@/logic/ProgressListener";
 import Converter from "./Converter";
 
+// An EC number counts for a peptide if at least 5% of the matching proteins have it. A peptide is
+// often also in a few proteins with another annotation, which would light up other pathways.
+const MIN_PROTEIN_SHARE = 0.05;
+
 export default class PeptideListConverter implements Converter {
     private readonly unipeptCommunicator: UnipeptCommunicator;
     private readonly keggCommunicator: KeggCommunicator;
@@ -30,7 +34,7 @@ export default class PeptideListConverter implements Converter {
             for (const ec of info.ec) {
                 const mapping: any = ecMapping.get(ec.ec_number);
 
-                if (!mapping) {
+                if (!mapping || ec.protein_count < MIN_PROTEIN_SHARE * info.total_protein_count) {
                     continue;
                 }
 
