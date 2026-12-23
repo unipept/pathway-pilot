@@ -1,14 +1,16 @@
+import compoundMap from "../mappings/CompoundMap";
 import koMap from "../mappings/KoMap";
+import pathwayMap from "../mappings/PathwayMap";
 import { Compound } from "./annotations/Compound";
 import { EcNumber } from "./annotations/EcNumber";
 import { KeggMap } from "./annotations/KeggMap";
 import { KoNumber } from "./annotations/KoNumber";
 import { Reaction } from "./annotations/Reaction";
 
-const koRegex: RegExp = /K\d{5}/;       /* Regex for KO numbers */
-const cpdRegex: RegExp = /C\d{5}/;      /* Regex for compound numbers */
-const rnRegex: RegExp = /R\d{5}/;       /* Regex for reaction numbers */
-const mapRegex: RegExp = /map\d{5}:/;   /* Regex for map numbers */
+const koRegex: RegExp = /^K\d{5}$/;     /* Regex for KO numbers */
+const cpdRegex: RegExp = /^C\d{5}$/;    /* Regex for compound numbers */
+const rnRegex: RegExp = /^R\d{5}$/;     /* Regex for reaction numbers */
+const mapRegex: RegExp = /^map\d{5}$/;  /* Regex for map numbers */
 const ecRegex: RegExp = /^((\d+|-)\.){3}(\d+|-)$/;  /* Regex for EC numbers */
 
 export default class NodeInformation {
@@ -32,19 +34,19 @@ export default class NodeInformation {
     }
 
     private parseTitle(title: string): void {
-        const items = title.trim().split(',').flatMap(item => item.trim().split(' '));
+        // KEGG writes 'K22229 (K22229)' for a KO number without a symbol, and
+        // 'map00010: Glycolysis' for a map, so brackets and colons are not part of an id
+        const ids = new Set(title.split(/[\s,:()]+/));
 
-        for (const item of items) {
-            const id = item.trim();
-
+        for (const id of ids) {
             if (koRegex.test(id)) {
-                this.koNumbers.push({ id: id, name: 'TODO' });
+                this.koNumbers.push({ id: id, name: koMap.get(id)?.names[0] ?? '' });
             } else if (cpdRegex.test(id)) {
-                this.compounds.push({ id: id, name: 'TODO' });
+                this.compounds.push({ id: id, name: compoundMap.get(id)?.names[0] ?? '' });
             } else if (rnRegex.test(id)) {
                 this.reactions.push({ id: id });
             } else if (mapRegex.test(id)) {
-                this.keggMaps.push({ id: id, name: 'TODO' });
+                this.keggMaps.push({ id: id, name: pathwayMap.get(id)?.name ?? '' });
             } else if (ecRegex.test(id)) {
                 this.addEcNumber({ id: id });
             }
