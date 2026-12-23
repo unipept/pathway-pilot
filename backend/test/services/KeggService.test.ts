@@ -9,7 +9,7 @@ vi.mock('axios', () => ({
 
 import axios from 'axios';
 import KeggError from '../../src/errors/KeggError';
-import { fetchImage, fetchText } from '../../src/services/KeggService';
+import { fetchImage, fetchText, keep } from '../../src/services/KeggService';
 
 // fetchFile waits between two requests, and the fake timers skip that wait.
 beforeEach(() => {
@@ -76,5 +76,42 @@ describe('the limit of KEGG', () => {
         for (let i = 3; i < times.length; i++) {
             expect(times[i] - times[i - 3]).toBeGreaterThan(1000);
         }
+    });
+});
+
+describe('keep', () => {
+    it('loads an id once, also when it is asked again before the answer is there', async () => {
+        const load = vi.fn(async (id: string) => `answer for ${id}`);
+        const find = keep(load);
+
+        expect(await Promise.all([ find('a'), find('a'), find('b') ])).toEqual([ 'answer for a', 'answer for a', 'answer for b' ]);
+        expect(await find('a')).toBe('answer for a');
+        expect(load.mock.calls).toEqual([ [ 'a' ], [ 'b' ] ]);
+    });
+
+    it('does not keep a failure, so that the next request tries again', async () => {
+        const load = vi.fn(async () => 'answer').mockRejectedValueOnce(new KeggError('KEGG is down'));
+        const find = keep(load);
+
+        await expect(find('a')).rejects.toThrow('KEGG is down');
+        expect(await find('a')).toBe('answer');
+        expect(load).toHaveBeenCalledTimes(2);
+    });
+
+    it('forgets the least recently used id when it has 200', async () => {
+        const load = vi.fn(async (id: string) => id);
+        const find = keep(load);
+
+        for (let i = 0; i < 200; i++) {
+            await find(`${i}`);
+        }
+        await find('0');
+        await find('one more');
+        load.mockClear();
+
+        await find('0');
+        expect(load).not.toHaveBeenCalled();
+        await find('1');
+        expect(load).toHaveBeenCalledWith('1');
     });
 });

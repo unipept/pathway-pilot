@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Express } from 'express';
 import request from 'supertest';
 
 // This is a separate file from MappingRoute.test.ts and ../app.test.ts
@@ -9,17 +10,26 @@ import request from 'supertest';
 // as ../services/PathwayService.test.ts, which already covers findPathway's
 // parsing; this only proves the controller and route wire that service up
 // correctly, nothing new about the parsing itself.
-vi.mock('../../src/services/KeggService', () => ({
+vi.mock('../../src/services/KeggService', async (importOriginal) => ({
+    ...await importOriginal<typeof import('../../src/services/KeggService')>(),
     fetchText: vi.fn(),
     fetchImage: vi.fn(),
 }));
 
-import app from '../../src/app';
-import KeggError from '../../src/errors/KeggError';
 import { CirclePathwayNode } from '../../src/models/PathwayNode';
 import { fetchImage, fetchText } from '../../src/services/KeggService';
 
 const image = 'data:image/png;base64,';
+
+let app: Express;
+let KeggError: typeof import('../../src/errors/KeggError').KeggError;
+
+// PathwayService keeps what KEGG sent, so every test loads the app again.
+beforeEach(async () => {
+    vi.resetModules();
+    ({ default: app } = await import('../../src/app'));
+    ({ KeggError } = await import('../../src/errors/KeggError'));
+});
 
 afterEach(() => {
     vi.restoreAllMocks();

@@ -1,7 +1,7 @@
 import KeggError from '../errors/KeggError';
 import { Pathway } from '../models/Pathway';
 import { parseConf } from '../parsers/ConfParser';
-import { fetchImage, fetchText } from './KeggService';
+import { fetchImage, fetchText, keep } from './KeggService';
 import { findPathwayMapping } from './MappingService';
 
 /**
@@ -14,17 +14,23 @@ import { findPathwayMapping } from './MappingService';
 export const findPathway = async (pathwayId: string): Promise<Pathway> => {
     await findPathwayMapping(pathwayId);
 
-    const [ conf, image ] = await Promise.all([
-        fetchText(`${pathwayId}/conf`),
-        fetchImage(`${pathwayId}/image2x`)
+    const [ nodes, image ] = await Promise.all([
+        findNodes(pathwayId),
+        findImage(pathwayId)
     ]);
 
-    const nodes = parseConf(conf);
+    return { image, nodes };
+};
+
+const findImage = keep((pathwayId: string) => fetchImage(`${pathwayId}/image2x`));
+
+const findNodes = keep(async (pathwayId: string) => {
+    const nodes = parseConf(await fetchText(`${pathwayId}/conf`));
 
     // Every map has nodes, so without them KEGG sent something else
     if (nodes.length === 0) {
         throw new KeggError(`No nodes in ${pathwayId}/conf from KEGG`);
     }
 
-    return { image, nodes };
-};
+    return nodes;
+});
