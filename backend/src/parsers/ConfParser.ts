@@ -3,6 +3,11 @@ import { PathwayNode, RectanglePathwayNode, CirclePathwayNode, PolygonPathwayNod
 /* The image is twice as large as the map in the conf file */
 const SCALE = 2;
 
+export interface Shape {
+    node: PathwayNode;
+    place: string;          /* The place as it is written in the KGML files of the map */
+}
+
 /**
  * Reads the conf file of a map, which has the same shapes as the map on the KEGG website.
  * Every line has a shape, a link and a title, with a tab in between:
@@ -13,10 +18,10 @@ const SCALE = 2;
  *     poly (340,251,331,254,331,247)  head of an arrow, which has no node
  * 
  * @param conf  The content of the conf file
- * @returns     The nodes of the map
+ * @returns     The shapes on the map
  */
-export const parseConf = (conf: string): PathwayNode[] => {
-    const nodes: PathwayNode[] = [];
+export const parseConf = (conf: string): Shape[] => {
+    const shapes: Shape[] = [];
 
     for (const line of conf.split('\n').filter(line => line.trim())) {
         const [ area, , title = '' ] = line.split('\t');
@@ -26,21 +31,31 @@ export const parseConf = (conf: string): PathwayNode[] => {
         switch (type) {
             case 'rect': {
                 const [ x1, y1, x2, y2 ] = numbers;
-                nodes.push(new RectanglePathwayNode(toImage(x1), toImage(y1), toImage(x2), toImage(y2), title));
+                shapes.push({
+                    node: new RectanglePathwayNode(toImage(x1), toImage(y1), toImage(x2), toImage(y2), title),
+                    // KGML has the center, rounded up
+                    place: `${Math.ceil((x1 + x2) / 2)},${Math.ceil((y1 + y2) / 2)}`
+                });
                 break;
             }
 
             case 'circ':
             case 'filled_circ': {
                 const [ x, y, r ] = numbers;
-                nodes.push(new CirclePathwayNode(toImage(x), toImage(y), r * SCALE, title));
+                shapes.push({
+                    node: new CirclePathwayNode(toImage(x), toImage(y), r * SCALE, title),
+                    place: `${x},${y}`
+                });
                 break;
             }
 
             case 'line': {
                 const points = numbers.slice(0, -1);
                 const width = numbers[numbers.length - 1];
-                nodes.push(new PolygonPathwayNode(outline(points, width).map(toImage).join(','), title));
+                shapes.push({
+                    node: new PolygonPathwayNode(outline(points, width).map(toImage).join(','), title),
+                    place: points.join(',')
+                });
                 break;
             }
 
@@ -50,7 +65,7 @@ export const parseConf = (conf: string): PathwayNode[] => {
         }
     }
 
-    return nodes;
+    return shapes;
 };
 
 /**

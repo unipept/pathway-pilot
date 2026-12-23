@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios, { AxiosError } from 'axios';
 
 import KeggError from '../errors/KeggError';
 
@@ -17,7 +17,8 @@ const fetchFile = async (file: string, responseType: 'text' | 'arraybuffer') => 
     try {
         return (await axios.get(BASE + file, { responseType, timeout: TIMEOUT })).data;
     } catch (error) {
-        throw new KeggError(`No ${file} from KEGG: ${(error as Error).message}`);
+        const { message, response } = error as AxiosError;
+        throw new KeggError(`No ${file} from KEGG: ${message}`, response?.status);
     }
 };
 

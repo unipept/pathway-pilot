@@ -4,7 +4,7 @@ import { RectanglePathwayNode, CirclePathwayNode, PolygonPathwayNode } from '../
 import { parseConf } from '../../src/parsers/ConfParser';
 
 // The lines have the format of KEGG, but the places and most of the ids on them are made up.
-const nodes = (...lines: string[]) => parseConf(lines.join('\n'));
+const nodes = (...lines: string[]) => parseConf(lines.join('\n')).map(shape => shape.node);
 
 describe('parseConf', () => {
     afterEach(() => {
@@ -42,6 +42,17 @@ describe('parseConf', () => {
         )).toEqual([
             new PolygonPathwayNode('20,118,100,118,98,120,98,200,102,200,102,120,100,122,20,122', 'R00299'),
         ]);
+    });
+
+    it('gives the places as they are in the KGML files of a map', () => {
+        const shapes = parseConf([
+            // The center of a box of 46 by 17 is between two pixels, and KGML has the lower one
+            'rect (9,19) (55,36)\t/dbget-bin/www_bget?K00001\tK00001',
+            'circ (99,28) 4\t/dbget-bin/www_bget?C00001\tC00001 (H2O)',
+            'line (9,59,49,59,49,59,49,99) 1\t/dbget-bin/www_bget?R00299\tR00299',
+        ].join('\n'));
+
+        expect(shapes.map(shape => shape.place)).toEqual([ '32,28', '99,28', '9,59,49,59,49,59,49,99' ]);
     });
 
     it('leaves out the heads of arrows', () => {

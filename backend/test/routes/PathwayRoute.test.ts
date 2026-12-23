@@ -84,3 +84,31 @@ describe('GET /pathway/:pathwayId', () => {
         expect(res.body).toEqual({ error: 'KEGG is not available' });
     });
 });
+
+describe('GET /pathway/:pathwayId/steps', () => {
+    it('returns 200 with the { nodes, steps, links } shape', async () => {
+        vi.mocked(fetchText).mockImplementation(async file => file === 'map00010/conf'
+            ? 'circ (99,28) 4\t/dbget-bin/www_bget?C00001\tC00001 (H2O)'
+            : ''
+        );
+
+        const res = await request(app).get('/pathway/map00010/steps');
+
+        expect(res.status).toBe(200);
+        expect(res.body).toEqual({
+            nodes: [ new CirclePathwayNode(200, 58, 8, 'C00001 (H2O)') ],
+            steps: [],
+            links: [],
+        });
+        expect(fetchImage).not.toHaveBeenCalled();
+    });
+
+    it('answers 404 for a pathway that is not in the mapping tables', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        const res = await request(app).get('/pathway/map99999/steps');
+
+        expect(res.status).toBe(404);
+        expect(res.body).toEqual({ error: 'Pathway not found' });
+    });
+});

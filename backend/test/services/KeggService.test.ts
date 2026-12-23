@@ -47,6 +47,14 @@ describe('fetchText', () => {
         expect(error).toBeInstanceOf(KeggError);
         expect(error.message).toBe('No map00010/conf from KEGG: getaddrinfo ENOTFOUND rest.kegg.jp');
     });
+
+    it('passes on the status code of KEGG', async () => {
+        vi.mocked(axios.get).mockRejectedValue(
+            Object.assign(new Error('Request failed with status code 404'), { response: { status: 404 } })
+        );
+
+        expect(await finish(fetchText('rn04110/kgml')).catch(e => e)).toMatchObject({ status: 404 });
+    });
 });
 
 describe('fetchImage', () => {
