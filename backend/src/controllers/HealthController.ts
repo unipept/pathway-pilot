@@ -1,11 +1,18 @@
 import { Request, Response } from "express";
+import fs from "fs";
 
+import config from "../config/config";
 import compoundMap from "../mappings/CompoundMap";
 import ecMap from "../mappings/EcMap";
 import koMap from "../mappings/KoMap";
 import moduleMap from "../mappings/ModuleMap";
 import pathwayMap from "../mappings/PathwayMap";
 import reactionMap from "../mappings/ReactionMap";
+
+// The date of the oldest file, as a refresh that stops halfway leaves the other files as they
+// were. Read at startup, like the tables themselves.
+const files = Object.values(config).filter(value => value !== config.port);
+const dataDate = new Date(Math.min(...files.map(file => fs.statSync(file).mtimeMs)));
 
 /**
  * Liveness and readiness in one endpoint.
@@ -18,7 +25,8 @@ import reactionMap from "../mappings/ReactionMap";
  * and the API answers every lookup with nothing.
  *
  * So readiness here means every table has entries, and the counts are in the
- * body to make a partial refresh visible rather than merely detectable.
+ * body to make a partial refresh visible rather than merely detectable. The
+ * date of the data tells with which version of KEGG an analysis was done.
  */
 export const getHealth = async (_req: Request, res: Response) => {
     const maps = {
@@ -36,6 +44,7 @@ export const getHealth = async (_req: Request, res: Response) => {
     return res.status(ready ? 200 : 503).json({
         status: ready ? "ok" : "degraded",
         uptimeSeconds: Math.round(process.uptime()),
+        dataDate: dataDate.toISOString().slice(0, 10),
         maps,
         ...(ready ? {} : { emptyMaps: empty }),
     });

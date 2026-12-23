@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import fs from 'fs';
+import { describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 
 // Covers the app's wiring rather than any single route or controller: the
@@ -15,6 +16,7 @@ import request from 'supertest';
 // an unmatched path falls through to Express's own final handler rather than
 // being swallowed by something this app registered.
 import app from '../src/app';
+import config from '../src/config/config';
 
 describe('GET /health', () => {
     it('reports ready with a non-zero count for every map', async () => {
@@ -28,6 +30,17 @@ describe('GET /health', () => {
         expect(res.body.maps.module).toBeGreaterThan(0);
         expect(res.body.maps.pathway).toBeGreaterThan(0);
         expect(res.body.maps.reaction).toBeGreaterThan(0);
+    });
+
+    it('gives the date of the oldest data file', async () => {
+        const date = new Date('2020-01-02T12:00:00Z');
+        fs.utimesSync(config.pathwayDataFile, date, date);
+
+        // The date is read at startup, so the app has to start again
+        vi.resetModules();
+        const { default: app } = await import('../src/app');
+
+        expect((await request(app).get('/health')).body.dataDate).toBe('2020-01-02');
     });
 });
 
