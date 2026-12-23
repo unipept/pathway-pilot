@@ -158,3 +158,16 @@ describe('NodeInformation ids that are not separate words in the title', () => {
         expect(parse('K000012345, XC00001, R00623x, map000101')).toEqual(empty);
     });
 });
+
+describe('NodeInformation#isEnzyme', () => {
+    it.each([
+        [ 'an EC number', 'K99999 (abc), 1.1.1.1', true ],
+        [ 'a KO number with a linked EC number', 'K00001 (adh)', true ],
+        [ 'a reaction without a known enzyme', 'R00623', true ],
+        [ 'a KO number without EC numbers', 'K99999 (abc)', false ],
+        [ 'a compound', 'C00001 (H2O)', false ],
+        [ 'another map', 'map00010: Glycolysis', false ],
+    ])('is right for %s', (_, title, expected) => {
+        expect(new NodeInformation(title).isEnzyme()).toBe(expected);
+    });
+});

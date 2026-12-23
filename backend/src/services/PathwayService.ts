@@ -5,6 +5,7 @@ import { parseConf } from '../parsers/ConfParser';
 import { parseKgml } from '../parsers/KgmlParser';
 import { fetchImage, fetchText, keep } from './KeggService';
 import { findPathwayMapping } from './MappingService';
+import { findMissingSteps } from './StepFinder';
 
 /**
  * Gets the image of a pathway and the nodes on it from the KEGG API
@@ -58,8 +59,9 @@ const findSteps = keep(async (pathwayId: string): Promise<PathwaySteps> => {
 
     const nodes = shapes.map(shape => shape.node);
     const places = shapes.map(shape => shape.place);
+    const { steps, links } = parseKgml(kgml, places);
 
-    return { nodes, ...parseKgml(kgml, places) };
+    return { nodes, steps: [ ...steps, ...findMissingSteps(steps, nodes) ], links };
 });
 
 /**

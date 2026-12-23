@@ -97,7 +97,7 @@ describe('findPathwaySteps', () => {
         expect(links).toEqual([ { node: 3, compound: 2 } ]);
     });
 
-    it('gives no steps for a map without reactions, for which KEGG has no KGML file', async () => {
+    it('gives only the steps on the image for a map for which KEGG has no KGML file', async () => {
         vi.mocked(fetchText).mockImplementation(async file => {
             if (file === 'rn00010/kgml') {
                 throw Object.assign(new Error(), { status: 404 });
@@ -109,7 +109,7 @@ describe('findPathwaySteps', () => {
         const { nodes, steps, links } = await findPathwaySteps('map00010');
 
         expect(nodes).toHaveLength(4);
-        expect(steps).toEqual([]);
+        expect(steps).toEqual([ { nodes: [ 1 ], substrates: [ 0 ], products: [ 2 ], direction: 'unknown' } ]);
         expect(links).toEqual([]);
     });
 

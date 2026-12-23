@@ -33,6 +33,13 @@ export default class NodeInformation {
         this.addLinkedEcNumbers();
     }
 
+    /**
+     * Whether the node is an enzyme, or a reaction of which the enzyme is not known
+     */
+    public isEnzyme(): boolean {
+        return this.ecNumbers.length > 0 || this.reactions.length > 0;
+    }
+
     private parseTitle(title: string): void {
         // KEGG writes 'K22229 (K22229)' for a KO number without a symbol, and
         // 'map00010: Glycolysis' for a map, so brackets and colons are not part of an id
