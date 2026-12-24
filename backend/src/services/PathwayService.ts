@@ -68,7 +68,7 @@ const findSteps = keep(async (pathwayId: string): Promise<PathwaySteps> => {
  * Fetches the KGML file with the reactions of a map. KEGG also has one with the EC numbers (ec
  * instead of rn), but that has fewer steps and the EC numbers are already in the conf file.
  */
-const fetchKgml = (pathwayId: string) => fetchText(`${pathwayId.replace('map', 'rn')}/kgml`).catch(error => {
+const fetchKgml = (pathwayId: string) => fetchText(`${pathwayId.replace('map', 'rn')}/kgml`, '</pathway>').catch(error => {
     // A map without reactions, such as a signalling pathway, has no such file
     if (error.status === 404) {
         return '';

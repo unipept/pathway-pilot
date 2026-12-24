@@ -133,6 +133,6 @@ describe('findPathwaySteps', () => {
         await findPathwaySteps('map00010');
         await findPathwaySteps('map00010');
 
-        expect(vi.mocked(fetchText).mock.calls).toEqual([ [ 'map00010/conf' ], [ 'rn00010/kgml' ] ]);
+        expect(vi.mocked(fetchText).mock.calls).toEqual([ [ 'map00010/conf' ], [ 'rn00010/kgml', '</pathway>' ] ]);
     });
 });

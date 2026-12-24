@@ -55,11 +55,17 @@ describe('fetchText', () => {
 
         expect(await finish(fetchText('rn04110/kgml')).catch(e => e)).toMatchObject({ status: 404 });
     });
+
+    it('throws when the end of the file is missing', async () => {
+        vi.mocked(axios.get).mockResolvedValue({ data: '<pathway name="path:rn00010">' });
+
+        await expect(finish(fetchText('rn00010/kgml', '</pathway>'))).rejects.toThrow('No rn00010/kgml from KEGG: </pathway> is missing');
+    });
 });
 
 describe('fetchImage', () => {
     it('gives the image as a data URL', async () => {
-        const png = Buffer.from('not-a-real-png');
+        const png = Buffer.from('not-a-real-png IEND');
         vi.mocked(axios.get).mockResolvedValue({ data: png });
 
         expect(await finish(fetchImage('map00010/image2x'))).toBe(`data:image/png;base64,${png.toString('base64')}`);
@@ -67,6 +73,12 @@ describe('fetchImage', () => {
             'https://rest.kegg.jp/get/map00010/image2x',
             { responseType: 'arraybuffer', timeout: 30000 }
         );
+    });
+
+    it.each([ 'a page', 'the first half of a png' ])('throws when KEGG sends %s, so that it is not kept', async content => {
+        vi.mocked(axios.get).mockResolvedValue({ data: Buffer.from(content) });
+
+        await expect(finish(fetchImage('map00010/image2x'))).rejects.toThrow('No map00010/image2x from KEGG: IEND is missing');
     });
 });
 
@@ -84,6 +96,22 @@ describe('the limit of KEGG', () => {
         for (let i = 3; i < times.length; i++) {
             expect(times[i] - times[i - 3]).toBeGreaterThan(1000);
         }
+    });
+
+    it('refuses a request that has to wait for more than a minute', async () => {
+        vi.mocked(axios.get).mockResolvedValue({ data: 'content' });
+        const start = Date.now();
+
+        const results = await finish(Promise.allSettled(Array.from({ length: 500 }, () => fetchText('map00010/conf'))));
+
+        expect(Date.now() - start).toBeGreaterThan(59 * 1000);
+        expect(Date.now() - start).toBeLessThanOrEqual(60 * 1000);
+        expect(results[0]).toEqual({ status: 'fulfilled', value: 'content' });
+        expect(results[499]).toMatchObject({
+            reason: new KeggError('No map00010/conf from KEGG: too many requests are waiting')
+        });
+        // The refused requests are not in the queue, so the next one is right after the others
+        expect(await finish(fetchText('map00010/conf'))).toBe('content');
     });
 });
 
