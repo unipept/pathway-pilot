@@ -93,17 +93,13 @@ const { downloadPng } = usePngDownloader();
 
 const image = ref<HTMLElement | null>(null);
 
-const pngUrl = ref<string | undefined>(undefined);
-const areas  = ref<any[]>([]);
-const failed = ref<boolean>(false);
-
 const scale = ref<number>(1);
 const translate = ref<{ x: number, y: number }>({ x: 0, y: 0 });
 
 const selectedArea = ref<any | undefined>(props.area);
 const selectedCompound = ref<any | undefined>(props.compound);
 
-const { pathway, highlightedItems: highlightedTaxa } = storeToRefs(visualisationStore);
+const { pathway, pngUrl, areas, failed, highlightedItems: highlightedTaxa } = storeToRefs(visualisationStore);
 
 const legendItems = computed(() => highlightedTaxa.value.map(taxonId => {
     const taxon = mappingStore?.taxon(taxonId) ?? { id: taxonId, name: "Unknown", rank: "Unknown" };
@@ -126,24 +122,7 @@ const onRestore = () => {
     translate.value = { x: 0, y: 0 };
 }
 
-watch(pathway, async selected => {
-    onRestore();
-    
-    pngUrl.value = undefined;
-    failed.value = false;
-    
-    // Fetch data from the store when loaded
-    const data = await visualisationStore.getPathwayData()?.catch(() => undefined);
-
-    // Another pathway was selected in the meantime
-    if (selected !== pathway.value) {
-        return;
-    }
-
-    failed.value = !!selected && !data;
-    pngUrl.value = data?.image;
-    areas.value  = data?.nodes.map((node: any, i: number) => ({ ...node, id: i })) ?? [];
-});
+watch(pathway, onRestore);
 
 watch(() => props.area, () => {
     selectedArea.value = props.area;
