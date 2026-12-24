@@ -38,11 +38,17 @@ export const fetchText = async (file: string): Promise<string> => {
  * 
  * @param file  The file, e.g. map00010/image2x
  * @returns     The image as a data URL
- * @throws      KeggError if KEGG does not send the file
+ * @throws      KeggError if KEGG does not send the file, or something that is not an image
  */
 export const fetchImage = async (file: string): Promise<string> => {
-    const image = Buffer.from(await fetchFile(file, 'arraybuffer'));
-    return `data:image/png;base64,${image.toString('base64')}`;
+    const image = Buffer.from(await fetchFile(file, 'arraybuffer')).toString('base64');
+
+    // Every PNG image starts like this in base64, so without it KEGG sent something else
+    if (!image.startsWith('iVBORw0KGgo')) {
+        throw new KeggError(`No image in ${file} from KEGG`);
+    }
+
+    return `data:image/png;base64,${image}`;
 };
 
 /**

@@ -59,7 +59,7 @@ describe('fetchText', () => {
 
 describe('fetchImage', () => {
     it('gives the image as a data URL', async () => {
-        const png = Buffer.from('not-a-real-png');
+        const png = Buffer.from('89504e470d0a1a0a0000000d', 'hex');
         vi.mocked(axios.get).mockResolvedValue({ data: png });
 
         expect(await finish(fetchImage('map00010/image2x'))).toBe(`data:image/png;base64,${png.toString('base64')}`);
@@ -67,6 +67,12 @@ describe('fetchImage', () => {
             'https://rest.kegg.jp/get/map00010/image2x',
             { responseType: 'arraybuffer', timeout: 30000 }
         );
+    });
+
+    it('throws when KEGG sends something else, so that it is not kept', async () => {
+        vi.mocked(axios.get).mockResolvedValue({ data: Buffer.from('<html><body>Under maintenance</body></html>') });
+
+        await expect(finish(fetchImage('map00010/image2x'))).rejects.toThrow('No image in map00010/image2x from KEGG');
     });
 });
 

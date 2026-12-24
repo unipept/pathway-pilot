@@ -89,7 +89,7 @@ describe('GET /pathway/:pathwayId/steps', () => {
     it('returns 200 with the { nodes, steps, links } shape', async () => {
         vi.mocked(fetchText).mockImplementation(async file => file === 'map00010/conf'
             ? 'circ (99,28) 4\t/dbget-bin/www_bget?C00001\tC00001 (H2O)'
-            : ''
+            : '<pathway/>'
         );
 
         const res = await request(app).get('/pathway/map00010/steps');
