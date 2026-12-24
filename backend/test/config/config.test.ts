@@ -5,7 +5,7 @@ import path from 'path';
 
 import { missingEnvVars, REQUIRED_ENV_VARS } from '../../src/config/config';
 
-// Parsing .env.example instead of hand-writing all ~27 names keeps this test
+// Parsing .env.example instead of hand-writing all the names keeps this test
 // honest about what "complete" means, and lets the same env double as an
 // assertion (see below) that .env.example actually documents every required
 // variable.

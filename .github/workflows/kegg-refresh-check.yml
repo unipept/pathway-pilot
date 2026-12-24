@@ -96,7 +96,7 @@ jobs:
           fi
 
           mapping=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/mapping/ec/1.1.1.1)
-          # /pathway/:id scrapes www.kegg.jp rather than reading local data, so
+          # /pathway/:id fetches the map from rest.kegg.jp on demand, so
           # it belongs in this job -- where the network is expected -- and not
           # in the hermetic CI smoke test.
           pathway=$(curl -s -o /dev/null --max-time 60 -w '%{http_code}' http://localhost:3000/pathway/map00010)

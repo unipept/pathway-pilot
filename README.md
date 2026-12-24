@@ -34,9 +34,13 @@ npm start
 tables. It is **not tracked in git** — it is refreshed from
 [rest.kegg.jp](https://rest.kegg.jp), so `npm run refresh-data` seeds it on a fresh
 checkout and updates it later. The server reads it at startup and will not start without
-it.
+it. `GET /health` gives its date.
 
-The server listens on the port set in `.env` (`3000` by default). All 26 configuration
+The maps are not part of this data. `GET /pathway/map00010` gives the image and the boxes
+of a map, and `GET /pathway/map00010/steps` the steps between its compounds. The server
+gets both from KEGG at the first request, and then keeps them in memory until it restarts.
+
+The server listens on the port set in `.env` (`3000` by default). All 22 configuration
 variables are documented in [`backend/.env.example`](backend/.env.example).
 
 For development with reload, `npm run serve` runs the TypeScript directly instead of

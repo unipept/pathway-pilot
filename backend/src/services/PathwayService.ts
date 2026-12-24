@@ -1,81 +1,78 @@
-import axios from 'axios';
-import { HTMLElement, parse } from 'node-html-parser';
-
-import config from '../config/config';
+import KeggError from '../errors/KeggError';
 import { Pathway } from '../models/Pathway';
-import { PathwayNode, RectanglePathwayNode, CirclePathwayNode, PolygonPathwayNode } from '../models/PathwayNode';
+import { PathwaySteps } from '../models/PathwaySteps';
+import { parseConf } from '../parsers/ConfParser';
+import { parseKgml } from '../parsers/KgmlParser';
+import { fetchImage, fetchText, keep } from './KeggService';
+import { findPathwayMapping } from './MappingService';
+import { findMissingSteps } from './StepFinder';
 
 /**
- * Gets the pathway information from the Kegg website
- * and converts it to a Pathway object
+ * Gets the image of a pathway and the nodes on it from the KEGG API
  * 
  * @param pathwayId The pathway id to get the information from
- * @returns         The converted Pathway object
+ * @returns         The Pathway object
+ * @throws          NotFoundError if there is no such pathway, KeggError if KEGG does not send it
  */
 export const findPathway = async (pathwayId: string): Promise<Pathway> => {
-    // Request the correct information from the configuration
-    const htmlUrl = `${config.keggPathwayEndpoint}${pathwayId}`;
-    const pngUrl = `${config.keggPathwayPngEndpoint}${pathwayId}@2x.png`;
+    await findPathwayMapping(pathwayId);
 
-    // Request the html from the Kegg website and parse it
-    const html = await axios
-        .get(htmlUrl)
-        .then(res => parse(res.data))
+    const [ shapes, image ] = await Promise.all([
+        findShapes(pathwayId),
+        findImage(pathwayId)
+    ]);
 
-    // Get all area overlays from the map
-    const areas = html.querySelector('#mapdata')?.querySelectorAll('area') ?? [];
-
-    // Get the image from the Kegg website and convert it to base64
-    // This way it can be directly used in the frontend without having to request it again
-    const image = await axios.get(pngUrl, {responseType: 'arraybuffer'});
-    const imageBase64 = Buffer.from(image.data).toString('base64');
-    
-    return {
-        image: `data:image/png;base64,${imageBase64}`,
-        nodes: areas.map(area => areaToNode(area))
-    }
+    return { image, nodes: shapes.map(shape => shape.node) };
 };
 
 /**
- * Converts an area html element to a PathwayNode
+ * Gets the steps between the compounds of a pathway from the KEGG API
  * 
- * @param area  The area to convert
- * @param scale The correcting scale for the coordinates
- * @returns     The converted PathwayNode
+ * @param pathwayId The pathway id to get the steps from
+ * @returns         The PathwaySteps object
+ * @throws          NotFoundError if there is no such pathway, KeggError if KEGG does not send it
  */
-const areaToNode = (area: HTMLElement, scale: number = 2): PathwayNode => {
-    const attributes = area.attributes;
+export const findPathwaySteps = async (pathwayId: string): Promise<PathwaySteps> => {
+    await findPathwayMapping(pathwayId);
 
-    switch (attributes.shape) {
-        case 'rect': {
-            const coords = attributes['coords'].split(',');
-            return new RectanglePathwayNode(
-                parseInt(coords[0], 10) * scale,
-                parseInt(coords[1], 10) * scale,
-                parseInt(coords[2], 10) * scale,
-                parseInt(coords[3], 10) * scale,
-                attributes.title
-            );
-        }
-
-        case 'circle': {
-            const coords = attributes['coords'].split(',');
-            return new CirclePathwayNode(
-                parseInt(coords[0], 10) * scale,
-                parseInt(coords[1], 10) * scale,
-                parseInt(coords[2], 10) * scale,
-                attributes.title
-            );
-        }
-
-        case 'poly': {
-            const coords = attributes['coords'].split(',');
-                return new PolygonPathwayNode(
-                coords.map(c => parseInt(c, 10) * scale).join(','),
-                attributes.title
-            );
-        }
-
-        default: throw new Error(`Unknown shape: ${attributes.shape}`);
-    }
+    return findSteps(pathwayId);
 };
+
+const findImage = keep((pathwayId: string) => fetchImage(`${pathwayId}/image2x`));
+
+const findShapes = keep(async (pathwayId: string) => {
+    const shapes = parseConf(await fetchText(`${pathwayId}/conf`));
+
+    // Every map has nodes, so without them KEGG sent something else
+    if (shapes.length === 0) {
+        throw new KeggError(`No nodes in ${pathwayId}/conf from KEGG`);
+    }
+
+    return shapes;
+});
+
+const findSteps = keep(async (pathwayId: string): Promise<PathwaySteps> => {
+    const [ shapes, kgml ] = await Promise.all([
+        findShapes(pathwayId),
+        fetchKgml(pathwayId)
+    ]);
+
+    const nodes = shapes.map(shape => shape.node);
+    const places = shapes.map(shape => shape.place);
+    const { steps, links } = parseKgml(kgml, places);
+
+    return { nodes, steps: [ ...steps, ...findMissingSteps(steps, nodes) ], links };
+});
+
+/**
+ * Fetches the KGML file with the reactions of a map. KEGG also has one with the EC numbers (ec
+ * instead of rn), but that has fewer steps and the EC numbers are already in the conf file.
+ */
+const fetchKgml = (pathwayId: string) => fetchText(`${pathwayId.replace('map', 'rn')}/kgml`).catch(error => {
+    // A map without reactions, such as a signalling pathway, has no such file
+    if (error.status === 404) {
+        return '';
+    }
+
+    throw error;
+});

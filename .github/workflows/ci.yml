@@ -181,7 +181,7 @@ jobs:
 
           # /mapping/ec/:id reads the data files and joins across five of them,
           # so it exercises the parsers and the mapping layer. /pathway/:id
-          # would not -- it scrapes www.kegg.jp and touches no local data.
+          # would not -- it fetches the map from rest.kegg.jp.
           body=$(curl -s http://localhost:3000/mapping/ec/1.1.1.1)
           kill "$SERVER_PID" 2>/dev/null || true
 

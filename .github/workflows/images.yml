@@ -127,9 +127,9 @@ jobs:
           check http://localhost:3000/health
           check http://localhost:3000/mapping/ec/1.1.1.1
           check http://localhost:8080/
-          # This route calls www.kegg.jp, so a failure warns instead of blocking. Pull requests use the fixture.
+          # This route calls rest.kegg.jp, so a failure warns instead of blocking. Pull requests use the fixture.
           if [ "$EVENT" != pull_request ] && ! curl -sf -o /dev/null --max-time 60 http://localhost:3000/pathway/map00010; then
-            echo "::warning::/pathway/map00010 failed. www.kegg.jp may be down, or its pages changed."
+            echo "::warning::/pathway/map00010 failed. rest.kegg.jp may be down, or its files changed."
           fi
       - if: needs.version.outputs.push == 'true'
         uses: docker/login-action@v4

@@ -4,24 +4,24 @@ import PathwayShape from "./PathwayShapes";
 export class PathwayNode {
     constructor(
         private shape: PathwayShape,    /* Shape of the node */
-        private info: NodeInformation   /* Information about the node */
+        readonly info: NodeInformation  /* Information about the node */
     ) {}
 };
 
 export class RectanglePathwayNode extends PathwayNode {
     constructor(
-        private x1: number,             /* X coordinate of the top left corner */
-        private y1: number,             /* Y coordinate of the top left corner */
-        private x2: number,             /* X coordinate of the bottom right corner */
-        private y2: number,             /* Y coordinate of the bottom right corner */
+        readonly x1: number,            /* X coordinate of the top left corner */
+        readonly y1: number,            /* Y coordinate of the top left corner */
+        readonly x2: number,            /* X coordinate of the bottom right corner */
+        readonly y2: number,            /* Y coordinate of the bottom right corner */
         title: string,                  /* Title of the node */
     ) { super(PathwayShape.RECTANGLE, new NodeInformation(title)); }
 };
 
 export class CirclePathwayNode extends PathwayNode {
     constructor(
-        private x: number,              /* X coordinate of the center */
-        private y: number,              /* Y coordinate of the center */
+        readonly x: number,             /* X coordinate of the center */
+        readonly y: number,             /* Y coordinate of the center */
         private r: number,              /* Radius of the circle */
         title: string,                  /* Title of the node */
     ) { super(PathwayShape.CIRCLE, new NodeInformation(title)); }
