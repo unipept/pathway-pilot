@@ -102,11 +102,12 @@ describe('the limit of KEGG', () => {
         vi.mocked(axios.get).mockResolvedValue({ data: 'content' });
         const start = Date.now();
 
-        const results = await finish(Promise.allSettled(Array.from({ length: 200 }, () => fetchText('map00010/conf'))));
+        const results = await finish(Promise.allSettled(Array.from({ length: 500 }, () => fetchText('map00010/conf'))));
 
+        expect(Date.now() - start).toBeGreaterThan(59 * 1000);
         expect(Date.now() - start).toBeLessThanOrEqual(60 * 1000);
         expect(results[0]).toEqual({ status: 'fulfilled', value: 'content' });
-        expect(results[199]).toMatchObject({
+        expect(results[499]).toMatchObject({
             reason: new KeggError('No map00010/conf from KEGG: too many requests are waiting')
         });
         // The refused requests are not in the queue, so the next one is right after the others
