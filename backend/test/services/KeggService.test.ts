@@ -91,6 +91,21 @@ describe('the limit of KEGG', () => {
             expect(times[i] - times[i - 3]).toBeGreaterThan(1000);
         }
     });
+
+    it('refuses a request that has to wait for more than a minute', async () => {
+        vi.mocked(axios.get).mockResolvedValue({ data: 'content' });
+        const start = Date.now();
+
+        const results = await finish(Promise.allSettled(Array.from({ length: 200 }, () => fetchText('map00010/conf'))));
+
+        expect(Date.now() - start).toBeLessThanOrEqual(60 * 1000);
+        expect(results[0]).toEqual({ status: 'fulfilled', value: 'content' });
+        expect(results[199]).toMatchObject({
+            reason: new KeggError('No map00010/conf from KEGG: too many requests are waiting')
+        });
+        // The refused requests are not in the queue, so the next one is right after the others
+        expect(await finish(fetchText('map00010/conf'))).toBe('content');
+    });
 });
 
 describe('keep', () => {

@@ -5,12 +5,18 @@ import KeggError from '../errors/KeggError';
 const BASE     = 'https://rest.kegg.jp/get/';
 const TIMEOUT  = 30 * 1000;     /* Without any data, as the largest map can take longer than this */
 const PAUSE    = 350;           /* KEGG blocks clients that send more than 3 requests per second */
+const MAX_WAIT = 60 * 1000;     /* Otherwise one client that asks for all maps makes the others wait */
 const MAX_KEPT = 200;           /* The images of 200 maps take about 100 MB */
 
 let nextStart = 0;
 
 const fetchFile = async (file: string, responseType: 'text' | 'arraybuffer') => {
     const start = Math.max(Date.now(), nextStart);
+
+    if (start - Date.now() > MAX_WAIT) {
+        throw new KeggError(`No ${file} from KEGG: too many requests are waiting`);
+    }
+
     nextStart = start + PAUSE;
     await new Promise(resolve => setTimeout(resolve, start - Date.now()));
 
