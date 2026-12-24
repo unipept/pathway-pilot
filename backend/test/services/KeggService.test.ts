@@ -55,11 +55,17 @@ describe('fetchText', () => {
 
         expect(await finish(fetchText('rn04110/kgml')).catch(e => e)).toMatchObject({ status: 404 });
     });
+
+    it('throws when the end of the file is missing', async () => {
+        vi.mocked(axios.get).mockResolvedValue({ data: '<pathway name="path:rn00010">' });
+
+        await expect(finish(fetchText('rn00010/kgml', '</pathway>'))).rejects.toThrow('No rn00010/kgml from KEGG: </pathway> is missing');
+    });
 });
 
 describe('fetchImage', () => {
     it('gives the image as a data URL', async () => {
-        const png = Buffer.from('89504e470d0a1a0a0000000d', 'hex');
+        const png = Buffer.from('not-a-real-png IEND');
         vi.mocked(axios.get).mockResolvedValue({ data: png });
 
         expect(await finish(fetchImage('map00010/image2x'))).toBe(`data:image/png;base64,${png.toString('base64')}`);
@@ -69,10 +75,10 @@ describe('fetchImage', () => {
         );
     });
 
-    it('throws when KEGG sends something else, so that it is not kept', async () => {
-        vi.mocked(axios.get).mockResolvedValue({ data: Buffer.from('<html><body>Under maintenance</body></html>') });
+    it.each([ 'a page', 'the first half of a png' ])('throws when KEGG sends %s, so that it is not kept', async content => {
+        vi.mocked(axios.get).mockResolvedValue({ data: Buffer.from(content) });
 
-        await expect(finish(fetchImage('map00010/image2x'))).rejects.toThrow('No image in map00010/image2x from KEGG');
+        await expect(finish(fetchImage('map00010/image2x'))).rejects.toThrow('No map00010/image2x from KEGG: IEND is missing');
     });
 });
 

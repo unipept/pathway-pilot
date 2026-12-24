@@ -125,12 +125,6 @@ describe('findPathwaySteps', () => {
         await expect(findPathwaySteps('map00010')).rejects.toThrow('timeout of 30000ms exceeded');
     });
 
-    it('throws when the KGML file has no pathway, instead of giving only the steps on the image', async () => {
-        vi.mocked(fetchText).mockImplementation(async file => files[file].replaceAll('pathway', 'html'));
-
-        await expect(findPathwaySteps('map00010')).rejects.toThrow('No pathway in the KGML file of map00010 from KEGG');
-    });
-
     it('asks KEGG only once for the same file, also for one that findPathway uses', async () => {
         vi.mocked(fetchText).mockImplementation(async file => files[file]);
         vi.mocked(fetchImage).mockResolvedValue(image);
@@ -139,6 +133,6 @@ describe('findPathwaySteps', () => {
         await findPathwaySteps('map00010');
         await findPathwaySteps('map00010');
 
-        expect(vi.mocked(fetchText).mock.calls).toEqual([ [ 'map00010/conf' ], [ 'rn00010/kgml' ] ]);
+        expect(vi.mocked(fetchText).mock.calls).toEqual([ [ 'map00010/conf' ], [ 'rn00010/kgml', '</pathway>' ] ]);
     });
 });

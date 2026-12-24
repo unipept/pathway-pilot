@@ -10,7 +10,7 @@ const MAX_KEPT = 200;           /* The images of 200 maps take about 100 MB */
 
 let nextStart = 0;
 
-const fetchFile = async (file: string, responseType: 'text' | 'arraybuffer') => {
+const fetchFile = async (file: string, responseType: 'text' | 'arraybuffer', end: string) => {
     const start = Math.max(Date.now(), nextStart);
 
     if (start - Date.now() > MAX_WAIT) {
@@ -21,7 +21,14 @@ const fetchFile = async (file: string, responseType: 'text' | 'arraybuffer') => 
     await new Promise(resolve => setTimeout(resolve, start - Date.now()));
 
     try {
-        return (await axios.get(BASE + file, { responseType, timeout: TIMEOUT })).data;
+        const { data } = await axios.get(BASE + file, { responseType, timeout: TIMEOUT });
+
+        // KEGG can also send a page, or only a part of the file
+        if (!data.includes(end)) {
+            throw new Error(`${end} is missing`);
+        }
+
+        return data;
     } catch (error) {
         const { message, response } = error as AxiosError;
         throw new KeggError(`No ${file} from KEGG: ${message}`, response?.status);
@@ -32,11 +39,12 @@ const fetchFile = async (file: string, responseType: 'text' | 'arraybuffer') => 
  * Fetches a text file from the KEGG API
  * 
  * @param file  The file, e.g. map00010/conf
+ * @param end   What every such file has at the end
  * @returns     The content of the file
- * @throws      KeggError if KEGG does not send the file
+ * @throws      KeggError if KEGG does not send the complete file
  */
-export const fetchText = async (file: string): Promise<string> => {
-    return fetchFile(file, 'text');
+export const fetchText = async (file: string, end: string = ''): Promise<string> => {
+    return fetchFile(file, 'text', end);
 };
 
 /**
@@ -44,17 +52,11 @@ export const fetchText = async (file: string): Promise<string> => {
  * 
  * @param file  The file, e.g. map00010/image2x
  * @returns     The image as a data URL
- * @throws      KeggError if KEGG does not send the file, or something that is not an image
+ * @throws      KeggError if KEGG does not send the complete image
  */
 export const fetchImage = async (file: string): Promise<string> => {
-    const image = Buffer.from(await fetchFile(file, 'arraybuffer')).toString('base64');
-
-    // Every PNG image starts like this in base64, so without it KEGG sent something else
-    if (!image.startsWith('iVBORw0KGgo')) {
-        throw new KeggError(`No image in ${file} from KEGG`);
-    }
-
-    return `data:image/png;base64,${image}`;
+    const image = Buffer.from(await fetchFile(file, 'arraybuffer', 'IEND'));
+    return `data:image/png;base64,${image.toString('base64')}`;
 };
 
 /**
