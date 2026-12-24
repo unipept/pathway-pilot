@@ -38,7 +38,8 @@
                 <li class="ms-5 mt-1">
                     <b>Mapping of functional annotations to Kegg pathways:</b> Each functional annotation obtained from the previous step will be further mapped onto one 
                     or more <resource-link url="https://www.genome.jp/kegg/pathway.html">Kegg pathways</resource-link>. This step helps to establish associations between 
-                    the functional properties of peptides and the relevant pathways in the Kegg database.
+                    the functional properties of peptides and the relevant pathways in the Kegg database. Annotations that fewer than 5% of 
+                    the matching proteins have are skipped.
                 </li>
             </ol>
         </template>
