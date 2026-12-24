@@ -23,9 +23,13 @@ const useVisualisationStore = defineStore('visualisationStore', () => {
 
         const id = newPathway?.id;
         if (id && !pathwayData.has(id)) {
-            pathwayData.set(id, fetch(
+            const data = fetch(
                 `${API_BASE_URL}/pathway/${id}`
-            ).then(res => res.json()));
+            ).then(res => res.ok ? res.json() : Promise.reject(new Error(`No ${id}: ${res.status}`)));
+
+            // Try again the next time
+            data.catch(() => pathwayData.delete(id));
+            pathwayData.set(id, data);
         }
     }
 

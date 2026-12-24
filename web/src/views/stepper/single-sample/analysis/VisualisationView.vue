@@ -40,6 +40,10 @@
         No pathway has been selected yet. Before proceeding, please follow the previous steps to select a pathway.
     </warning-alert>
 
+    <error-alert v-else-if="failed" class="mt-5">
+        The map of this pathway could not be loaded. Please select it again in a few minutes.
+    </error-alert>
+
     <div v-else class="loading-container">
         <v-progress-circular size="50" width="5" color="primary" indeterminate />
     </div>
@@ -54,6 +58,7 @@ import ColorConstants from "@/logic/constants/ColorConstants";
 import TaxonLegend from '@/components/legends/TaxonLegend.vue';
 import useSingleSampleStore from '@/stores/sample/SingleSampleStore';
 import InteractiveImage from '@/components/images/InteractiveImage.vue';
+import ErrorAlert from '@/components/alerts/ErrorAlert.vue';
 import WarningAlert from '@/components/alerts/WarningAlert.vue';
 import { storeToRefs } from 'pinia';
 import { useMapAnnotator } from '@/composables/useMapAnnotator';
@@ -90,6 +95,7 @@ const image = ref<HTMLElement | null>(null);
 
 const pngUrl = ref<string | undefined>(undefined);
 const areas  = ref<any[]>([]);
+const failed = ref<boolean>(false);
 
 const scale = ref<number>(1);
 const translate = ref<{ x: number, y: number }>({ x: 0, y: 0 });
@@ -120,14 +126,21 @@ const onRestore = () => {
     translate.value = { x: 0, y: 0 };
 }
 
-watch(pathway, async () => {
+watch(pathway, async selected => {
     onRestore();
     
     pngUrl.value = undefined;
+    failed.value = false;
     
     // Fetch data from the store when loaded
-    const data = await visualisationStore.getPathwayData();
+    const data = await visualisationStore.getPathwayData()?.catch(() => undefined);
 
+    // Another pathway was selected in the meantime
+    if (selected !== pathway.value) {
+        return;
+    }
+
+    failed.value = !!selected && !data;
     pngUrl.value = data?.image;
     areas.value  = data?.nodes.map((node: any, i: number) => ({ ...node, id: i })) ?? [];
 });
