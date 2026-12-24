@@ -211,6 +211,10 @@ sudo systemctl restart pathwaypilot-api
 A rollback does **not** touch `backend/data/` — it is untracked, so a checkout leaves it
 exactly as it is. No refresh is needed afterwards.
 
+It does not touch `backend/.env` either. Version 1.0.0 does not start without the four
+`KEGG_API_ENDPOINT__*` variables, which 1.1.0 does not read any more, so keep them in that
+file as long as you may go back to 1.0.0.
+
 To get back onto the branch afterwards: `git checkout main`, then run `deploy.sh`.
 
 A rollback leaves the built frontend at whatever the last build produced, so run the
@@ -230,7 +234,7 @@ curl -s http://127.0.0.1:3000/health          # readiness + table sizes
 `GET /health` reports readiness and the size of each mapping table:
 
 ```json
-{"status":"ok","uptimeSeconds":41,
+{"status":"ok","uptimeSeconds":41,"dataDate":"2026-12-01",
  "maps":{"compound":19863,"ec":8452,"ko":26934,"module":478,"pathway":563,"reaction":12871}}
 ```
 
